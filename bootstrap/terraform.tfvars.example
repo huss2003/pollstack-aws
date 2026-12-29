@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars and pick a globally unique name.
+state_bucket_name = "pollstack-tfstate-CHANGE-ME"
