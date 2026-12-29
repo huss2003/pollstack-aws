@@ -1,0 +1,13 @@
+# Terraform working directories and state
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+tfplan
+
+# Local values that may hold account details
+*.tfvars
+*.tfvars.json
+backend.hcl
