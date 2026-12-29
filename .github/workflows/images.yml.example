@@ -1,0 +1,48 @@
+# Example for the app repository (pollstack), not used by this repository.
+# Copy it there as .github/workflows/images.yml.
+#
+# Repository variables to set in the app repository:
+#   AWS_REGION    region of the ECR repositories
+#   ECR_ROLE_ARN  the github_actions_role_arn output of this stack
+#
+# The role only trusts workflow runs on the branch named in github_branch
+# (main by default), so this workflow runs on pushes to main only.
+
+name: images
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # lets the job request an OIDC token for AWS
+    strategy:
+      matrix:
+        service: [vote, worker, result]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.ECR_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # The repositories use immutable tags, so each image is tagged with the
+      # commit SHA only. A moving tag such as "latest" would be rejected on
+      # the second push.
+      - name: Build and push
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/pollstack/${{ matrix.service }}:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" "./${{ matrix.service }}"
+          docker push "$IMAGE"
